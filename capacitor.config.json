@@ -1,0 +1,8 @@
+{
+  "appId": "com.mtecno.tetris20",
+  "appName": "Cyber Tetris 2.0",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

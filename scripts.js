@@ -749,6 +749,10 @@ function clearLines() {
 }
 
 function updateScoreDisplay() {
+    if (score > highScore) {
+        highScore = score;
+        localStorage.setItem('cyber_tetris_highscore', String(highScore));
+    }
     if (scoreElement) scoreElement.innerText = score;
     if (levelElement) levelElement.innerText = level;
     if (linesElement) linesElement.innerText = lines;
@@ -1099,6 +1103,45 @@ window.addEventListener('keyup', event => {
             break;
     }
 });
+
+// Pausar al cambiar de aplicación o bloquear el teléfono para evitar perder la partida.
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden && isPlaying && !isPaused && !gameOver) {
+        isPaused = true;
+        pauseOverlay.style.display = 'flex';
+        updatePauseButtons();
+        Object.keys(keyTimers).forEach(stopActionRepeat);
+    }
+});
+
+// Gestos directos sobre el tablero: deslizar mueve/cae y tocar rota.
+let boardGestureStart = null;
+boardWrap.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.pointerType === 'mouse') return;
+    boardGestureStart = { x: event.clientX, y: event.clientY, time: performance.now() };
+});
+boardWrap.addEventListener('pointerup', event => {
+    if (!boardGestureStart || !isPlaying || isPaused || gameOver) {
+        boardGestureStart = null;
+        return;
+    }
+    const dx = event.clientX - boardGestureStart.x;
+    const dy = event.clientY - boardGestureStart.y;
+    const elapsed = performance.now() - boardGestureStart.time;
+    boardGestureStart = null;
+    const threshold = Math.max(24, boardElement.clientWidth / BOARD_WIDTH * 0.8);
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < threshold) {
+        if (elapsed < 260) playerRotate();
+    } else if (Math.abs(dx) > Math.abs(dy)) {
+        playerMove(dx < 0 ? -1 : 1);
+    } else if (dy < 0) {
+        playerHardDrop();
+    } else {
+        const steps = Math.max(1, Math.min(6, Math.floor(dy / threshold)));
+        for (let i = 0; i < steps && isPlaying && !isPaused; i++) playerDrop();
+    }
+});
+boardWrap.addEventListener('pointercancel', () => { boardGestureStart = null; });
 
 // ==========================================
 // CONTROLES TÁCTILES Y RATÓN (CON REPEAT)

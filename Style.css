@@ -156,6 +156,7 @@ h1 {
     grid-template-columns: repeat(10, 1fr);
     position: relative;
     user-select: none;
+    touch-action: none;
 }
 
 /* Screen Shake Effect */
@@ -800,5 +801,39 @@ h1 {
 @media (pointer: coarse) {
     .touch-controls {
         display: flex;
+    }
+}
+
+
+/* Ajustes para teléfonos: áreas seguras, botones más cómodos y menos saltos de pantalla. */
+@media (max-width: 660px) {
+    body {
+        min-height: 100svh;
+        padding: max(4px, env(safe-area-inset-top)) 6px max(12px, env(safe-area-inset-bottom));
+        overscroll-behavior: none;
+    }
+
+    .control-btn, .pause-touch-btn {
+        min-height: 48px;
+        touch-action: none;
+    }
+
+    .game-board {
+        width: min(68vw, 240px, clamp(150px, calc((100svh - 424px) / 2), 240px));
+        max-width: 240px;
+    }
+
+    .controls-hint {
+        max-width: 380px;
+        padding: 0 4px;
+        letter-spacing: 0.3px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
     }
 }

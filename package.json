@@ -1,0 +1,19 @@
+{
+  "name": "cyber-tetris-20",
+  "version": "2.1.0",
+  "private": true,
+  "description": "Cyber Tetris 2.0 para navegador y Android",
+  "scripts": {
+    "web:sync": "node scripts/copy-web-assets.mjs",
+    "android:sync": "npm run web:sync && cap sync android",
+    "android:open": "cap open android",
+    "apk:debug": "npm run android:sync && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0"
+  }
+}
