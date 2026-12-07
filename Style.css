@@ -491,7 +491,7 @@ h1 {
     align-items: center;
     justify-content: center;
     z-index: 10;
-    padding: 16px;
+    padding: 12px;
     text-align: center;
 }
 
@@ -603,25 +603,38 @@ h1 {
     background: rgba(0, 0, 0, 0.6);
     border: 1px solid rgba(255, 0, 85, 0.4);
     border-radius: 8px;
-    padding: 12px 18px;
+    padding: 12px clamp(10px, 3.5vw, 18px);
     margin-bottom: 18px;
-    width: 88%;
+    width: min(100%, 280px);
     display: flex;
     flex-direction: column;
     gap: 6px;
 }
 
 .stat-row {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.85rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-size: clamp(0.72rem, 3.3vw, 0.85rem);
     color: #aaa;
 }
 
+.stat-row span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 .stat-row b {
+    min-width: 0;
+    max-width: 100%;
     color: #fff;
-    font-size: 0.95rem;
+    font-size: clamp(0.78rem, 3.6vw, 0.95rem);
     text-shadow: 0 0 6px #fff;
+    text-align: right;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
 }
 
 .new-record-badge {
@@ -932,12 +945,100 @@ h1 {
         height: 40px;
         font-size: 1.15rem;
     }
+
+    .game-over-overlay {
+        padding: 4px;
+    }
+
+    .game-over-overlay .glitch-text {
+        font-size: 1rem;
+        letter-spacing: 1px;
+        margin-bottom: 4px;
+    }
+
+    .game-over-stats {
+        width: 100%;
+        padding: 5px;
+        gap: 3px;
+        margin-bottom: 6px;
+    }
+
+    .stat-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 3px;
+        font-size: 0.56rem;
+        white-space: nowrap;
+    }
+
+    .stat-row span {
+        overflow-wrap: normal;
+    }
+
+    .stat-row b {
+        font-size: 0.62rem;
+        white-space: nowrap;
+        overflow-wrap: normal;
+    }
+
+    .new-record-badge {
+        font-size: 0.55rem;
+        padding: 3px 2px;
+    }
+
+    .game-over-overlay .restart-btn {
+        padding: 7px 8px;
+        font-size: 0.62rem;
+    }
 }
 
 /* Pantallas táctiles */
 @media (pointer: coarse) {
     .touch-controls {
         display: flex;
+    }
+}
+
+@media (min-width: 361px) and (max-width: 480px) {
+    .game-over-overlay {
+        padding: 8px;
+    }
+
+    .game-over-overlay .glitch-text {
+        font-size: 1.25rem;
+        margin-bottom: 8px;
+    }
+
+    .game-over-stats {
+        width: 100%;
+        padding: 8px;
+        gap: 4px;
+        margin-bottom: 10px;
+    }
+
+    .stat-row {
+        gap: 5px;
+        font-size: 0.62rem;
+        white-space: nowrap;
+    }
+
+    .stat-row span {
+        overflow-wrap: normal;
+    }
+
+    .stat-row b {
+        font-size: 0.68rem;
+        white-space: nowrap;
+        overflow-wrap: normal;
+    }
+
+    .new-record-badge {
+        font-size: 0.62rem;
+        padding: 4px;
+    }
+
+    .game-over-overlay .restart-btn {
+        padding: 8px 10px;
+        font-size: 0.7rem;
     }
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "cyber-tetris-20",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "private": true,
   "description": "Cyber Tetris 2.0 para navegador y Android",
   "scripts": {
