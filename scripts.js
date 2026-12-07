@@ -22,12 +22,18 @@ const gameOverElement = document.getElementById('game-over');
 const pauseOverlay = document.getElementById('pause-overlay');
 const toastBanner = document.getElementById('toast-banner');
 const soundBtn = document.getElementById('sound-btn');
+const leaderboardBtn = document.getElementById('leaderboard-btn');
+const leaderboardOverlay = document.getElementById('leaderboard-overlay');
+const leaderboardList = document.getElementById('leaderboard-list');
+const leaderboardCloseBtn = document.getElementById('leaderboard-close');
+const difficultySelect = document.getElementById('difficulty-select');
 
 // Elementos de Game Over
 const finalScoreEl = document.getElementById('final-score');
 const finalHighScoreEl = document.getElementById('final-high-score');
 const finalLinesEl = document.getElementById('final-lines');
 const finalLevelEl = document.getElementById('final-level');
+const finalDifficultyEl = document.getElementById('final-difficulty');
 const newRecordBadge = document.getElementById('new-record-badge');
 
 // ==========================================
@@ -190,6 +196,43 @@ class SoundController {
         });
     }
 
+    playCombo(comboCount) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const notes = comboCount >= 4 ? [523.25, 659.25, 880, 1174.66] : [440, 659.25, 880];
+        notes.forEach((freq, index) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            const start = now + index * 0.055;
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.095, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.15);
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.start(start); osc.stop(start + 0.15);
+        });
+    }
+
+    playNewRecord() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [659.25, 783.99, 1046.5, 1318.51].forEach((freq, index) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            const start = now + index * 0.085;
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.11, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.32);
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.start(start); osc.stop(start + 0.32);
+        });
+    }
+
     playLevelUp() {
         if (!this.enabled) return;
         this.init();
@@ -307,6 +350,12 @@ const SHAPES = [
 // ==========================================
 // VARIABLES DE ESTADO
 // ==========================================
+const DIFFICULTIES = Object.freeze({
+    casual: { label: 'TRANQUI', startInterval: 1200, speedFactor: 0.88, scoreMultiplier: 0.75 },
+    normal: { label: 'NORMAL', startInterval: 1000, speedFactor: 0.85, scoreMultiplier: 1 },
+    expert: { label: 'EXPERTO', startInterval: 760, speedFactor: 0.82, scoreMultiplier: 1.5 }
+});
+
 let grid = Array.from({ length: BOARD_HEIGHT }, () => Array(BOARD_WIDTH).fill(0));
 
 let score = 0;
@@ -316,6 +365,9 @@ let highScore = parseInt(localStorage.getItem('cyber_tetris_highscore') || '0', 
 if (highScoreElement) highScoreElement.innerText = highScore;
 
 let dropInterval = 1000;
+let currentDifficultyKey = 'normal';
+let difficulty = DIFFICULTIES.normal;
+let runStartHighScore = highScore;
 let dropCounter = 0;
 let lastTime = 0;
 let gameOver = false;
@@ -338,6 +390,81 @@ let holdPieceType = null;
 let canHold = true;
 let combo = -1;
 let lastClearWasTetris = false;
+let leaderboardRecords = loadLeaderboardRecords();
+
+function loadLeaderboardRecords() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem('cyber_tetris_leaderboard') || '[]');
+        if (!Array.isArray(parsed)) return [];
+        return parsed.filter(record => record && Number.isFinite(record.score) && typeof record.difficulty === 'string')
+            .sort((a, b) => b.score - a.score).slice(0, 10);
+    } catch (error) { return []; }
+}
+
+function getDropIntervalForLevel(targetLevel) {
+    return Math.max(90, Math.floor(difficulty.startInterval * Math.pow(difficulty.speedFactor, targetLevel - 1)));
+}
+
+function setDifficulty(key, persist = true) {
+    if (!Object.prototype.hasOwnProperty.call(DIFFICULTIES, key)) key = 'normal';
+    currentDifficultyKey = key;
+    difficulty = DIFFICULTIES[key];
+    dropInterval = getDropIntervalForLevel(level);
+    if (difficultySelect) difficultySelect.value = key;
+    if (persist) localStorage.setItem('cyber_tetris_difficulty', key);
+}
+
+if (difficultySelect) {
+    setDifficulty(localStorage.getItem('cyber_tetris_difficulty') || 'normal', false);
+    difficultySelect.addEventListener('change', () => { if (!isPlaying) setDifficulty(difficultySelect.value); });
+}
+
+function renderLeaderboard() {
+    if (!leaderboardList) return;
+    leaderboardList.replaceChildren();
+    if (leaderboardRecords.length === 0) {
+        const empty = document.createElement('li');
+        empty.className = 'leaderboard-empty';
+        empty.textContent = 'Todavía no hay partidas registradas. ¡Jugá para inaugurar la tabla!';
+        leaderboardList.appendChild(empty);
+        return;
+    }
+    leaderboardRecords.forEach((record, index) => {
+        const row = document.createElement('li');
+        const rank = document.createElement('span'); rank.className = 'leader-rank'; rank.textContent = `${index + 1}.`;
+        const mode = document.createElement('span'); mode.textContent = record.difficulty;
+        const detail = document.createElement('span'); detail.className = 'leader-detail';
+        detail.textContent = `Nivel ${record.level || 1} · ${record.lines || 0} líneas`;
+        const points = document.createElement('strong'); points.textContent = Number(record.score).toLocaleString('es');
+        row.append(rank, mode, detail, points);
+        leaderboardList.appendChild(row);
+    });
+}
+
+function saveLeaderboardRecord() {
+    if (score <= 0) return;
+    leaderboardRecords.push({ score, difficulty: difficulty.label, level, lines, playedAt: Date.now() });
+    leaderboardRecords.sort((a, b) => b.score - a.score || a.playedAt - b.playedAt);
+    leaderboardRecords = leaderboardRecords.slice(0, 10);
+    localStorage.setItem('cyber_tetris_leaderboard', JSON.stringify(leaderboardRecords));
+}
+
+function openLeaderboard() {
+    if (!leaderboardOverlay) return;
+    renderLeaderboard();
+    if (isPlaying && !isPaused) togglePause();
+    leaderboardOverlay.classList.add('open');
+    leaderboardOverlay.setAttribute('aria-hidden', 'false');
+}
+
+function closeLeaderboard() {
+    if (!leaderboardOverlay) return;
+    leaderboardOverlay.classList.remove('open');
+    leaderboardOverlay.setAttribute('aria-hidden', 'true');
+}
+
+if (leaderboardBtn) leaderboardBtn.addEventListener('click', openLeaderboard);
+if (leaderboardCloseBtn) leaderboardCloseBtn.addEventListener('click', closeLeaderboard);
 
 // ==========================================
 // CREACIÓN DE CELDAS EN EL DOM
@@ -416,9 +543,16 @@ function showToast(text) {
 function triggerScreenShake() {
     if (!boardWrap) return;
     boardWrap.classList.remove('screen-shake');
-    // Force reflow
     void boardWrap.offsetWidth;
     boardWrap.classList.add('screen-shake');
+}
+
+function triggerCelebration() {
+    if (!boardWrap) return;
+    boardWrap.classList.remove('celebration-flash');
+    void boardWrap.offsetWidth;
+    boardWrap.classList.add('celebration-flash');
+    setTimeout(() => boardWrap.classList.remove('celebration-flash'), 650);
 }
 
 // ==========================================
@@ -581,7 +715,7 @@ function playerDrop() {
         player.pos.y--;
         lockPiece();
     } else {
-        score += 1; // Puntos por caída suave
+        score += Math.round(difficulty.scoreMultiplier); // Puntos por caída suave
         updateScoreDisplay();
         sound.playSoftDrop();
     }
@@ -601,7 +735,7 @@ function playerHardDrop() {
         dropDistance++;
     }
 
-    score += dropDistance * 2; // 2 puntos por celda en caída dura
+    score += Math.round(dropDistance * 2 * difficulty.scoreMultiplier); // Bonus según dificultad
     updateScoreDisplay();
     sound.playHardDrop();
     triggerScreenShake();
@@ -686,6 +820,7 @@ function clearLines() {
 
     if (rowCount === 4) {
         triggerScreenShake();
+        triggerCelebration();
     }
 
     setTimeout(() => {
@@ -720,17 +855,18 @@ function clearLines() {
         let comboBonus = 0;
         if (combo > 0) {
             comboBonus = combo * 50 * level;
-            showToast(`COMBO x${combo + 1}! +${comboBonus}`);
+            sound.playCombo(combo + 1);
+            showToast(`COMBO x${combo + 1}! +${Math.round(comboBonus * difficulty.scoreMultiplier)}`);
         }
 
-        score += basePoints + comboBonus;
+        score += Math.round((basePoints + comboBonus) * difficulty.scoreMultiplier);
         lines += rowCount;
 
         // Subir de nivel cada 10 líneas
         const newLevel = Math.floor(lines / 10) + 1;
         if (newLevel > level) {
             level = newLevel;
-            dropInterval = Math.max(90, Math.floor(1000 * Math.pow(0.85, level - 1)));
+            dropInterval = getDropIntervalForLevel(level);
             sound.playLevelUp();
             showToast(`NIVEL ${level}!`);
         }
@@ -915,16 +1051,21 @@ function triggerGameOver() {
     sound.playGameOver();
     triggerScreenShake();
 
-    const isNewRecord = score > 0 && score >= highScore;
+    const isNewRecord = score > 0 && score > runStartHighScore;
+    if (score > 0) saveLeaderboardRecord();
     if (isNewRecord) {
         highScore = score;
         localStorage.setItem('cyber_tetris_highscore', highScore);
+        sound.playNewRecord();
+        triggerCelebration();
     }
 
     if (finalScoreEl) finalScoreEl.innerText = score;
     if (finalHighScoreEl) finalHighScoreEl.innerText = highScore;
     if (finalLinesEl) finalLinesEl.innerText = lines;
     if (finalLevelEl) finalLevelEl.innerText = level;
+    if (finalDifficultyEl) finalDifficultyEl.innerText = difficulty.label;
+    if (difficultySelect) difficultySelect.disabled = false;
     if (newRecordBadge) {
         newRecordBadge.style.display = isNewRecord ? 'block' : 'none';
     }
@@ -947,6 +1088,7 @@ function startGame() {
 
     const startBtn = document.getElementById('start-btn');
     if (startBtn) startBtn.style.display = 'none';
+    if (difficultySelect) difficultySelect.disabled = true;
     pauseOverlay.style.display = 'none';
     updatePauseButtons();
 
@@ -964,6 +1106,7 @@ function restartGame() {
 
     const startBtn = document.getElementById('start-btn');
     if (startBtn) startBtn.style.display = 'none';
+    if (difficultySelect) difficultySelect.disabled = true;
     gameOverElement.style.display = 'none';
     pauseOverlay.style.display = 'none';
     updatePauseButtons();
@@ -977,7 +1120,8 @@ function resetGame() {
     score = 0;
     level = 1;
     lines = 0;
-    dropInterval = 1000;
+    dropInterval = getDropIntervalForLevel(1);
+    runStartHighScore = highScore;
     dropCounter = 0;
     gameOver = false;
     isClearing = false;
@@ -1025,6 +1169,11 @@ function stopActionRepeat(key) {
 // CONTROLES DE TECLADO
 // ==========================================
 window.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && leaderboardOverlay && leaderboardOverlay.classList.contains('open')) {
+        closeLeaderboard();
+        return;
+    }
+
     // Si presiona M para sonido
     if (event.key === 'm' || event.key === 'M') {
         sound.toggle();

@@ -75,6 +75,8 @@ h1 {
     right: 0;
     top: 50%;
     transform: translateY(-50%);
+    display: flex;
+    gap: 6px;
 }
 
 .icon-btn {
@@ -214,6 +216,36 @@ h1 {
     color: #fff;
     text-shadow: 0 0 8px #fff;
     font-variant-numeric: tabular-nums;
+}
+
+.difficulty-box label {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--purple);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+#difficulty-select {
+    width: 100%;
+    padding: 8px 5px;
+    border: 1px solid var(--cyan);
+    border-radius: 5px;
+    color: var(--cyan);
+    background: #080813;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-align: center;
+    touch-action: manipulation;
+}
+
+#difficulty-select:focus-visible,
+.icon-btn:focus-visible,
+.btn-neon:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
 }
 
 #next-canvas,
@@ -461,6 +493,95 @@ h1 {
     z-index: 10;
     padding: 16px;
     text-align: center;
+}
+
+.leaderboard-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100svh;
+    box-sizing: border-box;
+    padding: 20px 16px;
+    background: rgba(5, 5, 12, 0.96);
+    backdrop-filter: blur(7px);
+    text-align: center;
+}
+
+.leaderboard-overlay.open {
+    display: flex;
+}
+
+.leaderboard-overlay h2 {
+    color: var(--yellow);
+    font-size: clamp(0.85rem, 4vw, 1.2rem);
+    text-shadow: 0 0 12px var(--yellow);
+}
+
+.leaderboard-caption {
+    color: #aaa;
+    font-size: 0.62rem;
+}
+
+.leaderboard-list {
+    width: min(440px, 88vw);
+    max-height: min(58vh, 360px);
+    overflow-y: auto;
+    padding: 0;
+    list-style: none;
+}
+
+.leaderboard-list li {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 6px;
+    margin: 4px 0;
+    padding: 8px 9px;
+    border: 1px solid rgba(0, 243, 255, 0.3);
+    border-radius: 6px;
+    background: rgba(0, 243, 255, 0.06);
+    color: #ddd;
+    font-size: 0.65rem;
+}
+
+.leaderboard-list li:first-child {
+    border-color: var(--yellow);
+    color: var(--yellow);
+    box-shadow: 0 0 10px rgba(255, 238, 0, 0.22);
+}
+
+.leaderboard-list .leader-rank {
+    color: var(--purple);
+    font-weight: 900;
+}
+
+.leaderboard-list .leader-detail {
+    color: #aaa;
+    font-size: 0.55rem;
+}
+
+.leaderboard-empty {
+    padding: 18px 8px;
+    color: #aaa;
+    font-size: 0.72rem;
+}
+
+.celebration-flash {
+    animation: celebrationFlash 0.55s ease-out;
+}
+
+@keyframes celebrationFlash {
+    0% { box-shadow: 0 0 18px var(--cyan), inset 0 0 20px rgba(0, 243, 255, 0.25); }
+    45% { box-shadow: 0 0 38px var(--yellow), inset 0 0 50px rgba(255, 238, 0, 0.45); }
+    100% { box-shadow: 0 0 18px var(--cyan), inset 0 0 20px rgba(0, 243, 255, 0.25); }
 }
 
 .glitch-text {
@@ -711,6 +832,22 @@ h1 {
         gap: 5px;
     }
 
+    .side-panel.right-panel .difficulty-box {
+        grid-column: span 3;
+        padding: 5px 8px;
+    }
+
+    .difficulty-box label {
+        margin-bottom: 3px;
+        font-size: 0.58rem;
+    }
+
+    #difficulty-select {
+        max-width: 220px;
+        padding: 6px;
+        font-size: 0.65rem;
+    }
+
     .panel-box {
         padding: 4px 2px;
     }
@@ -819,8 +956,18 @@ h1 {
     }
 
     .game-board {
-        width: min(68vw, 240px, clamp(150px, calc((100svh - 424px) / 2), 240px));
+        width: min(68vw, 240px, clamp(150px, calc((100svh - 520px) / 2), 240px));
         max-width: 240px;
+    }
+
+    .header-actions {
+        gap: 4px;
+    }
+
+    .header-actions .icon-btn {
+        width: 34px;
+        height: 34px;
+        font-size: 0.95rem;
     }
 
     .controls-hint {

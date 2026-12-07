@@ -8,7 +8,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>Cyber Tetris Neon 2.0</title>
+    <title>Cyber Tetris Neon 2.1</title>
     <!-- Google Fonts: Orbitron -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,8 +19,9 @@
 <body>
 
     <header class="game-header">
-        <h1>CYBER TETRIS <span class="version-tag">2.0</span></h1>
+        <h1>CYBER TETRIS <span class="version-tag">2.1</span></h1>
         <div class="header-actions">
+            <button class="icon-btn" id="leaderboard-btn" aria-label="Ver mejores partidas" title="Mejores partidas">🏆</button>
             <button class="icon-btn" id="sound-btn" aria-label="Alternar sonido" title="Sonido (M)">🔊</button>
         </div>
     </header>
@@ -69,6 +70,7 @@
                         <div class="stat-row"><span>RECORD:</span> <b id="final-high-score">0</b></div>
                         <div class="stat-row"><span>LÍNEAS:</span> <b id="final-lines">0</b></div>
                         <div class="stat-row"><span>NIVEL:</span> <b id="final-level">1</b></div>
+                        <div class="stat-row"><span>MODO:</span> <b id="final-difficulty">NORMAL</b></div>
                         <div id="new-record-badge" class="new-record-badge">★ NUEVO RECORD ★</div>
                     </div>
                     <button class="btn-neon restart-btn" onclick="restartGame()">RESTART SYSTEM</button>
@@ -123,6 +125,15 @@
                 <p id="level">1</p>
             </div>
 
+            <div class="panel-box difficulty-box">
+                <label for="difficulty-select">DIFICULTAD</label>
+                <select id="difficulty-select" aria-label="Seleccionar dificultad">
+                    <option value="casual">TRANQUI</option>
+                    <option value="normal">NORMAL</option>
+                    <option value="expert">EXPERTO</option>
+                </select>
+            </div>
+
             <button class="btn-neon" id="start-btn" onclick="startGame()">
                 START
             </button>
@@ -134,6 +145,14 @@
         </aside>
 
     </main>
+
+    <!-- TABLA DE MEJORES PARTIDAS GUARDADA EN ESTE DISPOSITIVO -->
+    <div id="leaderboard-overlay" class="leaderboard-overlay" aria-hidden="true">
+        <h2>🏆 MEJORES PARTIDAS</h2>
+        <p class="leaderboard-caption">Récords guardados en este dispositivo</p>
+        <ol id="leaderboard-list" class="leaderboard-list"></ol>
+        <button class="btn-neon" id="leaderboard-close">VOLVER</button>
+    </div>
 
     <footer class="controls-hint">
         PC: ← → / A D MOVER | ↑ / W ROTAR | ↓ / S BAJAR | ESPACIO CAÍDA | C / SHIFT HOLD | P PAUSA | M SONIDO
